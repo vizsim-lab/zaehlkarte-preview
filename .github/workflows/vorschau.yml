@@ -1,0 +1,65 @@
+# Vorschau der Zählkarte: baut die Branches aus zweige.txt von vizsim-lab/zaehlkarte und liefert sie
+# zusammen aus – Übersicht unter vizsim-lab.github.io/zaehlkarte-preview/, je Branch darunter
+# <branch>/. Baut keine Daten und schreibt nichts nach vizsim-lab/zaehlkarte (werkzeuge/vorschau.py,
+# README.md). GitHub Pages ersetzt bei jeder Auslieferung die ganze Seite, darum sind immer alle
+# Branches dabei. Stündlich nur, wenn sich ein Branch, seine Daten oder dieses Repo geändert haben.
+name: Vorschau ausliefern
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "23 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vorschau
+  cancel-in-progress: false
+
+env:
+  QUELLE: vizsim-lab/zaehlkarte
+  SEITE: https://vizsim-lab.github.io/zaehlkarte-preview/
+
+jobs:
+  bauen:
+    name: Branches bauen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      ausliefern: ${{ steps.stand.outputs.ausliefern }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Stand ermitteln
+        id: stand
+        run: python3 werkzeuge/vorschau.py stand ${{ github.event_name == 'schedule' && '--vergleiche' || '' }}
+      - uses: actions/setup-node@v7
+        if: steps.stand.outputs.ausliefern == 'true'
+        with:
+          node-version: 22
+      - name: Branches bauen
+        if: steps.stand.outputs.ausliefern == 'true'
+        run: python3 werkzeuge/vorschau.py baue
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.stand.outputs.ausliefern == 'true'
+        with:
+          path: site/
+
+  ausliefern:
+    name: Ausliefern (GitHub Pages)
+    needs: bauen
+    if: needs.bauen.outputs.ausliefern == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
