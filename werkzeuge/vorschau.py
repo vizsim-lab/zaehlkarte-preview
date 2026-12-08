@@ -105,13 +105,22 @@ def gh_api(pfad: str, roh: bool = False):
     return r.stdout if roh else json.loads(r.stdout)
 
 
-def zweige() -> list[str]:
-    """Branches aus zweige.txt (eine Zeile je Branch, # leitet Kommentare ein)."""
+def zweige() -> list[tuple[str, str]]:
+    """Branches aus zweige.txt: je Zeile ein Branch, dahinter wahlweise `daten=<branch>` – dann
+    kommen die Release-Assets aus dessen Vorschau (ein Branch, der auf einem anderen aufbaut,
+    braucht so keine eigenen). # leitet Kommentare ein. -> [(branch, daten-branch)]"""
     aus = []
     for zeile in ZWEIGE.read_text(encoding="utf-8").splitlines():
-        zeile = zeile.split("#", 1)[0].strip()
-        if zeile and zeile not in aus:
-            aus.append(zeile)
+        teile = zeile.split("#", 1)[0].split()
+        if not teile:
+            continue
+        daten = teile[0]
+        for t in teile[1:]:
+            if not t.startswith("daten=") or not t[6:]:
+                raise SystemExit(f"zweige.txt: unbekannt „{t}“ (erlaubt: daten=<branch>)")
+            daten = t[6:]
+        if teile[0] not in [z for z, _ in aus]:
+            aus.append((teile[0], daten))
     return aus
 
 
@@ -140,7 +149,8 @@ def vertrag(text: str, konstante: str) -> int | None:
 
 
 def asset_fuer(zweig: str, familie: str) -> dict | None:
-    """Das Asset einer Familie für einen Branch: zuerst seine Vorschau, sonst die Produktivseite."""
+    """Das Asset einer Familie für einen Branch (bzw. den Branch seiner Daten): zuerst dessen
+    Vorschau, sonst die Produktivseite."""
     f = FAMILIEN[familie]
     for tag, herkunft in ((f"vorschau-{zweig}", "vorschau"), (f["release"], "produktiv")):
         for a in (release(tag) or {}).get("assets", []):
@@ -208,7 +218,7 @@ esc = html.escape
 
 def stand(vergleiche: bool) -> None:
     neu = {"vorschau": os.environ.get("GITHUB_SHA", "lokal"), "zweige": {}}
-    for zweig in zweige():
+    for zweig, daten in zweige():
         sha = commit(zweig)
         if sha is None:
             print(f"::warning::Branch {zweig} gibt es in {QUELLE} nicht (mehr) – bleibt draußen.")
@@ -221,8 +231,11 @@ def stand(vergleiche: bool) -> None:
             datei, konstante = f["vertrag"]
             text = gh_api(f"repos/{QUELLE}/contents/{datei}?ref={sha}", roh=True)
             if text is not None:  # sonst hat der Branch die Familie nicht
-                familien[familie] = {"vertrag": vertrag(text, konstante), "asset": asset_fuer(zweig, familie)}
-        neu["zweige"][pfad] = {"zweig": zweig, "commit": sha, "familien": familien}
+                familien[familie] = {"vertrag": vertrag(text, konstante), "asset": asset_fuer(daten, familie)}
+        eintrag = {"zweig": zweig, "commit": sha, "familien": familien}
+        if daten != zweig:
+            eintrag["daten"] = daten
+        neu["zweige"][pfad] = eintrag
 
     ARBEIT.mkdir(exist_ok=True)
     STAND.write_text(json.dumps(neu, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -285,7 +298,8 @@ def baue_zweig(pfad: str, z: dict) -> dict:
     lauf(["git", "clone", "--quiet", "--depth", "1", "--branch", z["zweig"],
           f"https://github.com/{QUELLE}", str(ordner)], versuche=3)
     sha = lauf(["git", "-C", str(ordner), "rev-parse", "HEAD"], erfasse=True).strip()
-    daten = {familie: hole_daten(ordner, familie, fz) for familie, fz in z["familien"].items()}
+    daten = {familie: hole_daten(ordner, familie, {**fz, "von_zweig": z.get("daten")})
+             for familie, fz in z["familien"].items()}
     lauf(["npm", "ci", "--no-audit", "--no-fund"], cwd=ordner, versuche=2)
     lauf(["npm", "run", "build"], cwd=ordner)
     ziel = SITE / pfad
@@ -302,7 +316,7 @@ def hole_daten(ordner: Path, familie: str, fz: dict) -> dict:
     if a is None:
         return {"dabei": False, "grund": "noch kein Release-Asset"}
     erwartet = vertrag((ordner / f["vertrag"][0]).read_text(encoding="utf-8"), f["vertrag"][1])
-    ablage = ARBEIT / "assets" / pfad_von(a["release"])
+    ablage = ARBEIT / "assets" / f"{pfad_von(a['release'])}-{a['id']}"  # je Fassung des Assets
     datei = ablage / f["asset"]
     if not datei.exists():  # die Assets der Produktivseite teilen sich die Branches
         ablage.mkdir(parents=True, exist_ok=True)
@@ -313,6 +327,8 @@ def hole_daten(ordner: Path, familie: str, fz: dict) -> dict:
     index = daten / f["ordner"] / "index.json"
     version = json.loads(index.read_text(encoding="utf-8")).get("version")
     info = {"release": a["release"], "herkunft": a["herkunft"], "aktualisiert": a["aktualisiert"], "version": version}
+    if fz.get("von_zweig"):
+        info["von_zweig"] = fz["von_zweig"]
     if version != erwartet:
         shutil.rmtree(daten / f["ordner"])
         return {**info, "dabei": False, "grund": f"Asset mit Vertrag {version}, der Branch erwartet {erwartet}"}
@@ -350,7 +366,10 @@ def daten_kurz(d: dict | None) -> str:
     if d is None:
         return "–"
     if d.get("dabei"):
-        return ("eigene" if d["herkunft"] == "vorschau" else "wie Produktivseite") + f" ({zeit(d['aktualisiert'])})"
+        wie = "eigene" if d["herkunft"] == "vorschau" else "wie Produktivseite"
+        if d["herkunft"] == "vorschau" and d.get("von_zweig"):
+            wie = f"aus {d['von_zweig']}"
+        return f"{wie} ({zeit(d['aktualisiert'])})"
     return f"nicht dabei: {d['grund']}"
 
 
@@ -359,6 +378,8 @@ def daten_html(d: dict | None) -> str:
         return '<span class="leise">–</span>'
     if d.get("dabei"):
         wie = "eigene Daten des Branches" if d["herkunft"] == "vorschau" else "wie die Produktivseite"
+        if d["herkunft"] == "vorschau" and d.get("von_zweig"):
+            wie = f"Daten aus der Vorschau von <code>{esc(d['von_zweig'])}</code>"
         return f'{wie}<br><span class="leise">Release <code>{esc(d["release"])}</code>, {zeit(d["aktualisiert"])}</span>'
     return f'<span class="fehlt">nicht dabei</span><br><span class="leise">{esc(d["grund"])}</span>'
 

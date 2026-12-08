@@ -1,5 +1,8 @@
 # Branches von vizsim-lab/zaehlkarte, die die Vorschau zeigt – einer je Zeile, # leitet Kommentare ein.
 # Jeder Branch landet unter vizsim-lab.github.io/zaehlkarte-preview/<branch>/ (/ wird zu -).
+# Dahinter wahlweise daten=<branch>: die Release-Assets aus dessen Vorschau (Vorab-Release
+# vorschau-<branch>) – für einen Branch, der auf einem anderen aufbaut.
 # Alle zusammen dürfen höchstens 1 GB groß sein (GitHub Pages); die Übersicht nennt die Größen.
 
-bast-dauer   # BASt-Stundenwerte als Dauerzählstellen (Vertrag 6), eigene Daten ohne Hamburg
+quellen-panel  daten=bast-dauer   # Quellen im Ausschnitt; baut auf bast-dauer auf (BASt, Vertrag 6, ohne Hamburg)
+# bast-dauer                      # steckt ganz in quellen-panel – beide zusammen wären knapp 1 GB

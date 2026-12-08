@@ -17,7 +17,10 @@ Produktivseite und ohne sie anzufassen:
 
    Mit der Eingabe `ohne` lassen sich Quellen weglassen, etwa eine, die gerade nicht antwortet. Die
    Vorschau nimmt das Asset beim nächsten Lauf (alle 15 Minuten; sofort: „Run workflow“).
-3. Ist der Branch fertig, die Zeile wieder löschen.
+3. Baut ein Branch auf einem anderen auf, der schon eigene Daten hat, reicht `daten=<branch>`
+   hinter seinem Namen, etwa `quellen-panel  daten=bast-dauer`. Dann kommen die Assets aus der
+   Vorschau des anderen Branches.
+4. Ist der Branch fertig, die Zeile wieder löschen.
 
 ## Woher die Daten kommen
 
@@ -26,7 +29,7 @@ Die Vorschau baut keine Daten. Gebaut wird nur das Frontend des Branches (Vite).
 | Familie | Quelle |
 |---|---|
 | Kurzzeitzählungen | `public/data/` im Git des Branches |
-| Dauerzählstellen | Asset `dauer.tar.gz` aus dem Release `vorschau-<branch>`; gibt es das nicht, aus dem Release `dauerzaehlstellen` der Produktivseite |
+| Dauerzählstellen | Asset `dauer.tar.gz` aus dem Release `vorschau-<branch>` (mit `daten=` aus dem des anderen Branches); gibt es das nicht, aus dem Release `dauerzaehlstellen` der Produktivseite |
 | Verkehrsmengen | Asset `mengen.tar.gz` aus `vorschau-<branch>`, sonst aus dem Release `verkehrsmengen`; nur bei Branches, die die Familie haben (`js/data/mengen.js`) |
 
 Passt ein Asset nicht zum Vertrag des Branches, bleibt die Familie in dessen Vorschau weg. Der
@@ -36,6 +39,8 @@ Vertrag steht als `DAUER_VERSION` in `js/data/dauer.js` bzw. als `MENGEN_VERSION
 ## Wann ausgeliefert wird
 
 - **Bei jedem Push auf `main` dieses Repos und bei jedem Start von Hand.**
+- **Hinweis:** GitHub startet geplante Läufe in neuen Repos oft erst nach Stunden, manchmal gar
+  nicht. Bis die Läufe alle 15 Minuten kommen, „Run workflow“ von Hand.
 - **Alle 15 Minuten, nur bei Änderungen:** Neu ausgeliefert wird, wenn sich etwas davon geändert hat:
   - ein Branch (sein Commit),
   - seine Daten (das Release-Asset),
