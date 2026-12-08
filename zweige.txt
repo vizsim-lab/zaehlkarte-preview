@@ -5,3 +5,5 @@
 # Alle zusammen dürfen höchstens 1 GB groß sein (GitHub Pages); die Übersicht nennt die Größen.
 
 # quellen-panel und bast-dauer: am 08.12.2026 in main gemergt, live auf der Zählkarte
+
+verkehrsmengen   # dritte Familie Verkehrsmengen (Entwurf, noch kein PR); Dauerzählstellen von main
