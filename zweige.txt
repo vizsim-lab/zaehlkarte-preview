@@ -4,5 +4,4 @@
 # vorschau-<branch>) – für einen Branch, der auf einem anderen aufbaut.
 # Alle zusammen dürfen höchstens 1 GB groß sein (GitHub Pages); die Übersicht nennt die Größen.
 
-quellen-panel  daten=bast-dauer   # Quellen im Ausschnitt; baut auf bast-dauer auf (BASt, Vertrag 6, ohne Hamburg)
-# bast-dauer                      # steckt ganz in quellen-panel – beide zusammen wären knapp 1 GB
+# quellen-panel und bast-dauer: am 08.12.2026 in main gemergt, live auf der Zählkarte
