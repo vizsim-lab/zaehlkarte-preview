@@ -2,7 +2,8 @@
 # zusammen aus – Übersicht unter vizsim-lab.github.io/zaehlkarte-preview/, je Branch darunter
 # <branch>/. Baut keine Daten und schreibt nichts nach vizsim-lab/zaehlkarte (werkzeuge/vorschau.py,
 # README.md). GitHub Pages ersetzt bei jeder Auslieferung die ganze Seite, darum sind immer alle
-# Branches dabei. Stündlich nur, wenn sich ein Branch, seine Daten oder dieses Repo geändert haben.
+# Branches dabei. Alle 15 Minuten nur, wenn sich ein Branch, seine Daten oder dieses Repo geändert
+# haben – sofort: „Run workflow“.
 name: Vorschau ausliefern
 
 on:
@@ -10,7 +11,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "8,23,38,53 * * * *"
 
 permissions:
   contents: read

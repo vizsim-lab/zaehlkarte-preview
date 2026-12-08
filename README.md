@@ -16,7 +16,7 @@ Produktivseite und ohne sie anzufassen:
    - fasst das Release der Seite, das Gedächtnis und die Produktivseite nicht an.
 
    Mit der Eingabe `ohne` lassen sich Quellen weglassen, etwa eine, die gerade nicht antwortet. Die
-   Vorschau nimmt das Asset beim nächsten stündlichen Lauf.
+   Vorschau nimmt das Asset beim nächsten Lauf (alle 15 Minuten; sofort: „Run workflow“).
 3. Ist der Branch fertig, die Zeile wieder löschen.
 
 ## Woher die Daten kommen
@@ -36,7 +36,7 @@ Vertrag steht als `DAUER_VERSION` in `js/data/dauer.js` bzw. als `MENGEN_VERSION
 ## Wann ausgeliefert wird
 
 - **Bei jedem Push auf `main` dieses Repos und bei jedem Start von Hand.**
-- **Stündlich nur bei Änderungen:** Neu ausgeliefert wird, wenn sich etwas davon geändert hat:
+- **Alle 15 Minuten, nur bei Änderungen:** Neu ausgeliefert wird, wenn sich etwas davon geändert hat:
   - ein Branch (sein Commit),
   - seine Daten (das Release-Asset),
   - dieses Repo.
